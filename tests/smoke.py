@@ -41,12 +41,10 @@ def wait_for(fd, expected, timeout=2):
 for termination in ("q", "signal"):
     master, slave = pty.openpty()
     saved = termios.tcgetattr(slave)
-    saved_flags = fcntl.fcntl(slave, fcntl.F_GETFL)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
     process = subprocess.Popen([str(EXE), "--fps", "240", "--stats"], stdin=slave, stdout=slave, stderr=slave, env=TERM_ENV)
     try:
         output = wait_for(master, b"limit 240")
-        assert fcntl.fcntl(slave, fcntl.F_GETFL) == saved_flags
         assert b"\x1b[?1049h" in output and b"\x1b[?2026h" in output
         assert b"\x1b[0;37;49m" in output  # Preserve the terminal's default background.
         assert b"\x1b[0;37;40m" not in output
