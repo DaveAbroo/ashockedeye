@@ -22,7 +22,7 @@ jobs:
       - name: Verify installation from the macOS archive
         run: |
           git archive --format=tar.gz --prefix=ashockedeye-macos/ HEAD \
-            eye.cpp assets/eye.pgm install.sh run.sh macos \
+            eye.cpp assets/eye.pgm install.sh run.sh macos docs/demos/macos-terminal.gif \
             > "$RUNNER_TEMP/ashockedeye-macos.tar.gz"
           tar -xzf "$RUNNER_TEMP/ashockedeye-macos.tar.gz" -C "$RUNNER_TEMP"
           export HOME="$RUNNER_TEMP/eye home"

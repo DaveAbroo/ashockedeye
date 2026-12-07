@@ -6,13 +6,13 @@
 
 ## Запись из Terminal.app
 
-Анимация с чёрным фоном (`ashockedeye -b`) в штатном Terminal.app на виртуальной машине с macOS 15.
+Анимация с чёрным фоном (`ashockedeye -b --fps 60`). Записана непрерывным видео в Terminal.app на виртуальной машине с macOS 15 и преобразована в GIF с частотой 30 кадров/с.
 
 [![Анимация ashockedeye в Terminal.app на macOS](../docs/demos/macos-terminal.gif)](../docs/demos/macos-terminal.gif)
 
 ## Установка
 
-Если на Mac ещё нет Command Line Tools, запусти `xcode-select --install` и дождись окончания установки. Затем скачай архив `ashockedeye-macos.tar.gz` из [релиза для macOS](https://github.com/DaveAbroo/ashockedeye/releases/tag/macos-v1.0.1), распакуй его и выполни в распакованной папке:
+Если на Mac ещё нет Command Line Tools, запусти `xcode-select --install` и дождись окончания установки. Затем скачай архив `ashockedeye-macos.tar.gz` из [релиза для macOS](https://github.com/DaveAbroo/ashockedeye/releases/tag/macos-v1.0.2), распакуй его и выполни в распакованной папке:
 
 ```sh
 ./macos/install.sh && export PATH="$HOME/.local/bin:$PATH"
@@ -41,4 +41,6 @@ cd ashockedeye
 
 Для светлого профиля флаг `-w` подстраивает плотность символов под тёмный текст. В профиле Terminal.app используй тип терминала `xterm-256color`. Если терминал не сообщает о поддержке 24-битного цвета, программа использует палитру на 256 цветов.
 
-Пробел ставит анимацию на паузу. Для выхода нажми **Q**, **Esc** или **Ctrl+C**. Можно ограничить частоту через `--fps 60` или `--fps 120`. Если из-за шрифта пропорции глаза отличаются, отрегулируй `--cell-aspect`.
+В Terminal.app по умолчанию используется **60 FPS**, чтобы уменьшить пропуски кадров при движении век. В остальных терминалах лимит по умолчанию — 240 FPS. Можно выбрать другой лимит через `--fps`, например `--fps 120` или `--fps 240`.
+
+Пробел ставит анимацию на паузу. Для выхода нажми **Q**, **Esc** или **Ctrl+C**. Если из-за шрифта пропорции глаза отличаются, отрегулируй `--cell-aspect`.

@@ -43,10 +43,22 @@ static std::filesystem::path executablePath() {
 #endif
 }
 
-static const char* terminalColors(char background) {
+static bool isAppleTerminal() {
 #if defined(__APPLE__)
     const char* program=std::getenv("TERM_PROGRAM");
-    if(program && std::strcmp(program,"Apple_Terminal")==0) {
+    return program && std::strcmp(program,"Apple_Terminal")==0;
+#else
+    return false;
+#endif
+}
+
+static double defaultFps() {
+    // Terminal.app can skip visible frames when its parser is fed faster than it paints.
+    return isAppleTerminal()?60:240;
+}
+
+static const char* terminalColors(char background) {
+    if(isAppleTerminal()) {
         if(!background)return "\x1b[0;39;49m";
         const char* colorTerm=std::getenv("COLORTERM");
         if(!colorTerm || (std::strcmp(colorTerm,"truecolor")!=0 && std::strcmp(colorTerm,"24bit")!=0)) {
@@ -55,7 +67,6 @@ static const char* terminalColors(char background) {
             if(background=='g')return "\x1b[0;38;5;16;48;5;244m";
         }
     }
-#endif
     if(background=='b')return "\x1b[0;38;2;235;235;235;48;2;0;0;0m";
     if(background=='w')return "\x1b[0;38;2;0;0;0;48;2;255;255;255m";
     if(background=='g')return "\x1b[0;38;2;0;0;0;48;2;128;128;128m";
@@ -166,16 +177,29 @@ struct Model {
     }
     void ink(float x,float y,float radius) const {
         float gx=x+8,gy=y-15;
-        for(int yy=std::max(0,int(std::floor(gy-radius-1)));yy<=std::min(240,int(std::ceil(gy+radius+1)));++yy)
-            for(int xx=std::max(0,int(std::floor(gx-radius-1)));xx<=std::min(470,int(std::ceil(gx+radius+1)));++xx) {
-                float coverage=clamp(radius+.65f-std::hypot(xx+.5f-gx,yy+.5f-gy));
+        int left=std::max(0,int(std::floor(gx-radius-1))),right=std::min(470,int(std::ceil(gx+radius+1)));
+        int top=std::max(0,int(std::floor(gy-radius-1))),bottom=std::min(240,int(std::ceil(gy+radius+1)));
+        for(int yy=top;yy<=bottom;++yy) {
+            float dy=yy+.5f-gy;
+            for(int xx=left;xx<=right;++xx) {
+                float dx=xx+.5f-gx;
+                // These offsets are measured in texture pixels and cannot overflow.
+                float coverage=clamp(radius+.65f-std::sqrt(dx*dx+dy*dy));
                 lashes[yy*471+xx]=std::min(lashes[yy*471+xx],255-249*coverage);
             }
+        }
     }
     void prepare(const State& s) const {
         if(std::abs(s.blink-lastBlink)<.00001f&&std::abs(s.gy-lastLidGaze)<.05f)return;
         lastBlink=s.blink;lastLidGaze=s.gy;
         std::fill(lashes.begin(),lashes.end(),255);
+        // The same 65 taper values apply to every hair at every lid position.
+        static const auto taper=[] {
+            std::array<float,65> values{};
+            for(size_t step=0;step<values.size();++step)
+                values[step]=std::pow(1-step/64.f,.8f);
+            return values;
+        }();
         // Both lid margins are independent curves, pinned at the eye corners.
         for(int i=0;i<=300;++i) {
             float x=61+294*i/300.f,u=i/300.f;
@@ -187,6 +211,7 @@ struct Model {
             float x=(isUpper?91:89)+cluster*(isUpper?8.05f:7.1f);
             bool clumped=cluster%(isUpper?5:4)!=1;
             int hairs=clumped?(isUpper?6:5):3;
+            float rootRadius=isUpper?(clumped?1.65f:1.f):(clumped?1.1f:.75f);
             float spread=(x-(isUpper?190:205))*(isUpper?.29f:.16f);
             float length=isUpper?29+21*std::sin(cluster/32.f*3.14159265f)+5*std::sin(cluster*2.3f):
                                  15+9*std::sin(cluster/37.f*3.14159265f)+2*std::sin(cluster*1.9f);
@@ -203,7 +228,7 @@ struct Model {
                     float t=step/64.f,u=1-t;
                     float px=u*u*u*rootX+3*u*u*t*p1x+3*u*t*t*p2x+t*t*t*(rootX+dx);
                     float py=u*u*u*rootY+3*u*u*t*p1y+3*u*t*t*p2y+t*t*t*endY;
-                    float radius=(isUpper?(clumped?1.65f:1.f):(clumped?1.1f:.75f))*std::pow(1-t,.8f)+.08f;
+                    float radius=rootRadius*taper[step]+.08f;
                     ink(px,py,radius);
                 }
             }
@@ -329,7 +354,7 @@ struct Terminal {
 };
 
 struct Options {
-    double fps=240,time=0,duration=0;
+    double fps=defaultFps(),time=0,duration=0;
     int w=160,h=50,frames=1000;
     float aspect=.5f;
     bool benchmark=false,snapshot=false,stats=false;
@@ -355,9 +380,10 @@ static Options parse(int argc,char** argv) {
         else if(a=="--stats")o.stats=true;
         else if(a=="--help" || a=="-h") {
             std::cout<<"ASCII-глаз: взгляд, зрачок, моргание\n"
-                "Запуск: ashockedeye [-b | -w | -g] [--fps 240] [--stats]\n"
+                "Запуск: ashockedeye [-b | -w | -g] [--fps N] [--stats]\n"
                 "Фон: без флагов — обычный; -b — чёрный; -w — белый; -g — серый.\n"
                 "Пробел — пауза; Q, Esc, Ctrl+C — выход; + / - — FPS.\n"
+                "По умолчанию: 240 FPS, в Terminal.app — 60 FPS.\n"
                 "--fps 0          Без ограничения FPS\n"
                 "--cell-aspect .5 Отношение ширины символа к его высоте\n"
                 "--benchmark      Скорость расчёта кадров без вывода в терминал\n"
@@ -416,8 +442,8 @@ int main(int argc,char** argv) {
             while(::read(STDIN_FILENO,&key,1)>0) {
                 if(key=='q'||key=='Q'||key==27)stopped=1;
                 if(key==' ')paused=!paused;
-                if(key=='+'||key=='=')o.fps=o.fps==0?240:std::min(1000.,o.fps+60);
-                if(key=='-')o.fps=o.fps==0?240:std::max(30.,o.fps-60);
+                if(key=='+'||key=='=')o.fps=o.fps==0?defaultFps():std::min(1000.,o.fps+60);
+                if(key=='-')o.fps=o.fps==0?defaultFps():std::max(30.,o.fps-60);
             }
             auto [w,h]=terminal.size();
             if(w<10||h<5) {std::this_thread::sleep_for(std::chrono::milliseconds(50));continue;}

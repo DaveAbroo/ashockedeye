@@ -6,13 +6,13 @@ ashockedeye is a full-screen ASCII eye animation for Terminal.app. It uses the s
 
 ## Terminal.app recording
 
-The animation with a black background (`ashockedeye -b`), recorded in Terminal.app on a macOS 15 virtual machine.
+The animation with a black background (`ashockedeye -b --fps 60`). Captured as continuous video in Terminal.app on a macOS 15 virtual machine and converted to a 30 fps GIF.
 
 [![ashockedeye animation in Terminal.app on macOS](../docs/demos/macos-terminal.gif)](../docs/demos/macos-terminal.gif)
 
 ## Install
 
-If you don't already have Apple's Command Line Tools, run `xcode-select --install` and wait for installation to finish. Download `ashockedeye-macos.tar.gz` from the [macOS release](https://github.com/DaveAbroo/ashockedeye/releases/tag/macos-v1.0.1), extract it, and run these commands from the extracted folder:
+If you don't already have Apple's Command Line Tools, run `xcode-select --install` and wait for installation to finish. Download `ashockedeye-macos.tar.gz` from the [macOS release](https://github.com/DaveAbroo/ashockedeye/releases/tag/macos-v1.0.2), extract it, and run these commands from the extracted folder:
 
 ```sh
 ./macos/install.sh && export PATH="$HOME/.local/bin:$PATH"
@@ -37,7 +37,9 @@ The installer builds with Apple Clang and installs to `~/.local` without `sudo`.
 | `ashockedeye -w` | White |
 | `ashockedeye -g` | Gray |
 
-The animation opens in the current terminal window. Press **Space** to pause, **Q**, **Esc**, or **Ctrl+C** to quit, and **+** or **−** to change the frame rate limit. You can also set it with `--fps 60` or `--fps 120`. Use `--cell-aspect` to adjust the eye's proportions for your terminal font.
+The animation opens in the current terminal window. Terminal.app defaults to **60 fps** to reduce skipped frames during blinks. Other terminals default to 240 fps. You can choose a different limit with `--fps 120` or `--fps 240`.
+
+Press **Space** to pause, **Q**, **Esc**, or **Ctrl+C** to quit, and **+** or **−** to change the frame rate limit. Use `--cell-aspect` to adjust the eye's proportions for your terminal font.
 
 The `-w` flag adjusts character density for dark text on a light background. Use `xterm-256color` as the terminal type in your profile. The program uses the 256-color palette when Terminal.app doesn't advertise 24-bit color support.
 

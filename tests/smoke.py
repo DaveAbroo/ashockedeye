@@ -75,22 +75,25 @@ for termination in ("q", "signal"):
         os.close(master)
         os.close(slave)
 
+def capture_short_session(env, flags):
+    master, slave = pty.openpty()
+    try:
+        fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 25, 80, 0, 0))
+        with subprocess.Popen([str(EXE), *flags, "--duration", ".1"],
+                              stdin=slave, stdout=slave, stderr=slave, env=env) as process:
+            output = wait_for(master, b"\x1b[?1049l")
+            assert process.wait(timeout=2) == 0
+            return output
+    finally:
+        os.close(master)
+        os.close(slave)
+
+
 def check_colors(env, colors):
     for flags, color in colors:
-        master, slave = pty.openpty()
-        try:
-            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 25, 80, 0, 0))
-            with subprocess.Popen([str(EXE), *flags, "--fps", "60", "--duration", ".1"],
-                                  stdin=slave, stdout=slave, stderr=slave, env=env) as process:
-                output = drain(master, .2)
-                if process.poll() is None:
-                    process.kill()
-                assert process.wait(timeout=2) == 0
-                assert b"\x1b[" + color + b"m" in output, flags
-                assert b"\x1b[?1049l" in output and b"FPS " not in output
-        finally:
-            os.close(master)
-            os.close(slave)
+        output = capture_short_session(env, flags)
+        assert b"\x1b[" + color + b"m" in output, flags
+        assert b"FPS " not in output
 
 
 rgb = [
@@ -100,8 +103,11 @@ rgb = [
     (["-g"], b"0;38;2;0;0;0;48;2;128;128;128"),
 ]
 check_colors(TERM_ENV, rgb)
+assert b"limit 240" in capture_short_session(TERM_ENV, ["--stats"])
 if sys.platform == "darwin":
     apple_terminal = {**TERM_ENV, "TERM_PROGRAM": "Apple_Terminal"}
+    assert b"limit 60" in capture_short_session(apple_terminal, ["--stats"])
+    assert b"limit 240" in capture_short_session(apple_terminal, ["--stats", "--fps", "240"])
     check_colors(apple_terminal, [
         ([], b"0;39;49"),
         (["-b"], b"0;38;5;255;48;5;16"),
