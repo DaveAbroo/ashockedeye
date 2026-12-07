@@ -14,7 +14,6 @@
 #include <string>
 #include <thread>
 #include <vector>
-#include <fcntl.h>
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
@@ -306,21 +305,20 @@ static void writeAll(const std::string& text) {
     }
 }
 struct Terminal {
-    termios saved{}; int flags=0;
+    termios saved{};
     explicit Terminal(char background) {
         if(tcgetattr(STDIN_FILENO,&saved)!=0) throw std::runtime_error("Нужен обычный интерактивный терминал");
         termios raw=saved;raw.c_lflag&=~(ICANON|ECHO);raw.c_iflag&=~(IXON|ICRNL);
+        // Poll input without changing file flags shared by the terminal's output.
         raw.c_cc[VMIN]=0;raw.c_cc[VTIME]=0;
-        flags=fcntl(STDIN_FILENO,F_GETFL);
         if(tcsetattr(STDIN_FILENO,TCSANOW,&raw)!=0) throw std::runtime_error("Не удалось настроить терминал");
-        fcntl(STDIN_FILENO,F_SETFL,flags|O_NONBLOCK);
         std::string setup=std::string("\x1b[?1049h\x1b[?25l\x1b[?7l")+terminalColors(background)+"\x1b[2J";
         ::write(STDOUT_FILENO,setup.data(),setup.size());
     }
     ~Terminal() {
         const char* reset="\x1b[?2026l\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l";
         ::write(STDOUT_FILENO,reset,std::strlen(reset));
-        tcsetattr(STDIN_FILENO,TCSANOW,&saved);fcntl(STDIN_FILENO,F_SETFL,flags);
+        tcsetattr(STDIN_FILENO,TCSANOW,&saved);
     }
     std::pair<int,int> size() const {
         winsize ws{};
