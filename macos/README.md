@@ -4,6 +4,12 @@
 
 Полноэкранный ASCII-глаз для Terminal.app. Анимация, управление и четыре режима фона такие же, как в версии для Arch Linux. Установщик собирает программу для архитектуры твоего Mac, Intel или Apple Silicon.
 
+## Запись из Terminal.app
+
+Анимация с чёрным фоном (`ashockedeye -b`) в штатном Terminal.app на виртуальной машине с macOS 15.
+
+[![Анимация ashockedeye в Terminal.app на macOS](../docs/demos/macos-terminal.gif)](../docs/demos/macos-terminal.gif)
+
 ## Установка
 
 Если на Mac ещё нет Command Line Tools, запусти `xcode-select --install` и дождись окончания установки. Затем скачай архив `ashockedeye-macos.tar.gz` из [релиза для macOS](https://github.com/DaveAbroo/ashockedeye/releases/tag/macos-v1.0.1), распакуй его и выполни в распакованной папке:
