@@ -29,24 +29,32 @@ def drain(fd, seconds):
     return bytes(result)
 
 
+def wait_for(fd, expected, timeout=2):
+    output = bytearray()
+    deadline = time.monotonic() + timeout
+    while expected not in output and time.monotonic() < deadline:
+        output.extend(drain(fd, .05))
+    assert expected in output, (expected, len(output), bytes(output[-320:]))
+    return output
+
+
 for termination in ("q", "signal"):
     master, slave = pty.openpty()
     saved = termios.tcgetattr(slave)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
     process = subprocess.Popen([str(EXE), "--fps", "240", "--stats"], stdin=slave, stdout=slave, stderr=slave, env=TERM_ENV)
     try:
-        output = drain(master, .65)
+        output = wait_for(master, b"limit 240")
         assert b"\x1b[?1049h" in output and b"\x1b[?2026h" in output
         assert b"\x1b[0;37;49m" in output  # Preserve the terminal's default background.
         assert b"\x1b[0;37;40m" not in output
-        assert b"limit 240" in output
         assert b"\x00" not in output
         os.write(master, b" ")
-        assert b"PAUSED" in drain(master, .12)
+        wait_for(master, b"PAUSED")
         os.write(master, b" +")
-        assert b"limit 300" in drain(master, .12)
+        wait_for(master, b"limit 300")
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 25, 80, 0, 0))
-        assert b"\x1b[25;1H" in drain(master, .12)
+        wait_for(master, b"\x1b[25;1H")
         if termination == "q":
             os.write(master, b"q")
         else:
