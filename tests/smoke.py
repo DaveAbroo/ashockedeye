@@ -40,6 +40,8 @@ def wait_for(fd, expected, timeout=2):
 
 for termination in ("q", "signal"):
     master, slave = pty.openpty()
+    # Darwin normalizes a fresh pseudo-terminal's defaults on the first set.
+    termios.tcsetattr(slave, termios.TCSANOW, termios.tcgetattr(slave))
     saved = termios.tcgetattr(slave)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
     process = subprocess.Popen([str(EXE), "--fps", "240", "--stats"], stdin=slave, stdout=slave, stderr=slave, env=TERM_ENV)
@@ -62,7 +64,8 @@ for termination in ("q", "signal"):
         tail = drain(master, .15)
         assert process.wait(timeout=2) == 0
         assert b"\x1b[?25h" in tail and b"\x1b[?1049l" in tail
-        assert termios.tcgetattr(slave) == saved
+        restored = termios.tcgetattr(slave)
+        assert restored == saved, (termination, saved, restored)
     finally:
         if process.poll() is None:
             process.kill()
