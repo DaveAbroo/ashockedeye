@@ -25,11 +25,21 @@ jobs:
             eye.cpp assets/eye.pgm install.sh run.sh macos \
             > "$RUNNER_TEMP/ashockedeye-macos.tar.gz"
           tar -xzf "$RUNNER_TEMP/ashockedeye-macos.tar.gz" -C "$RUNNER_TEMP"
-          prefix="$RUNNER_TEMP/eye install"
-          PREFIX="$prefix" "$RUNNER_TEMP/ashockedeye-macos/macos/install.sh"
+          export HOME="$RUNNER_TEMP/eye home"
+          export ZDOTDIR="$HOME" SHELL=/bin/zsh
+          mkdir -p "$HOME"
+          "$RUNNER_TEMP/ashockedeye-macos/macos/install.sh"
           cd "$RUNNER_TEMP"
-          "$prefix/bin/ashockedeye" --snapshot --width 80 --height 25 > snapshot.txt
-          test "$(wc -l < snapshot.txt)" -eq 25
+          zsh -ic '
+            set -e
+            test "$(command -v ashockedeye)" = "$HOME/.local/bin/ashockedeye"
+            for flag in -b -w -g; do
+              ashockedeye "$flag" --snapshot --width 80 --height 25 > snapshot.txt
+              test "$(wc -l < snapshot.txt)" -eq 25
+            done
+            ashockedeye --snapshot --width 80 --height 25 > snapshot.txt
+            test "$(wc -l < snapshot.txt)" -eq 25
+          '
       - name: Verify terminal behavior and motion
         run: |
           ./run.sh --snapshot > /dev/null
