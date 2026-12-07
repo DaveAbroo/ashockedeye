@@ -1,8 +1,11 @@
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <csignal>
+#include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -15,6 +18,9 @@
 #include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 
 using Clock = std::chrono::steady_clock;
 static volatile sig_atomic_t stopped = 0;
@@ -23,6 +29,39 @@ static float clamp(float v, float a=0, float b=1) { return std::clamp(v,a,b); }
 static float mix(float a,float b,float t) { return a+(b-a)*t; }
 static float smooth(float t) { t=clamp(t); return t*t*(3-2*t); }
 static float minimumJerk(float t) { t=clamp(t);return t*t*t*(10+t*(-15+6*t)); }
+
+static std::filesystem::path executablePath() {
+#if defined(__APPLE__)
+    char probe[1];
+    std::uint32_t size=sizeof(probe);
+    _NSGetExecutablePath(probe,&size);
+    std::vector<char> path(size);
+    if(_NSGetExecutablePath(path.data(),&size)!=0)
+        throw std::runtime_error("Не удалось найти путь к программе");
+    return std::filesystem::canonical(path.data());
+#else
+    return std::filesystem::canonical("/proc/self/exe");
+#endif
+}
+
+static const char* terminalColors(char background) {
+#if defined(__APPLE__)
+    const char* program=std::getenv("TERM_PROGRAM");
+    if(program && std::strcmp(program,"Apple_Terminal")==0) {
+        if(!background)return "\x1b[0;39;49m";
+        const char* colorTerm=std::getenv("COLORTERM");
+        if(!colorTerm || (std::strcmp(colorTerm,"truecolor")!=0 && std::strcmp(colorTerm,"24bit")!=0)) {
+            if(background=='b')return "\x1b[0;38;5;255;48;5;16m";
+            if(background=='w')return "\x1b[0;38;5;16;48;5;231m";
+            if(background=='g')return "\x1b[0;38;5;16;48;5;244m";
+        }
+    }
+#endif
+    if(background=='b')return "\x1b[0;38;2;235;235;235;48;2;0;0;0m";
+    if(background=='w')return "\x1b[0;38;2;0;0;0;48;2;255;255;255m";
+    if(background=='g')return "\x1b[0;38;2;0;0;0;48;2;128;128;128m";
+    return "\x1b[0;37;49m";
+}
 
 struct Image {
     int w=0,h=0;
@@ -275,11 +314,7 @@ struct Terminal {
         flags=fcntl(STDIN_FILENO,F_GETFL);
         if(tcsetattr(STDIN_FILENO,TCSANOW,&raw)!=0) throw std::runtime_error("Не удалось настроить терминал");
         fcntl(STDIN_FILENO,F_SETFL,flags|O_NONBLOCK);
-        const char* colors="\x1b[0;37;49m";
-        if(background=='b')colors="\x1b[0;38;2;235;235;235;48;2;0;0;0m";
-        if(background=='w')colors="\x1b[0;38;2;0;0;0;48;2;255;255;255m";
-        if(background=='g')colors="\x1b[0;38;2;0;0;0;48;2;128;128;128m";
-        std::string setup=std::string("\x1b[?1049h\x1b[?25l\x1b[?7l")+colors+"\x1b[2J";
+        std::string setup=std::string("\x1b[?1049h\x1b[?25l\x1b[?7l")+terminalColors(background)+"\x1b[2J";
         ::write(STDOUT_FILENO,setup.data(),setup.size());
     }
     ~Terminal() {
@@ -342,7 +377,7 @@ static Options parse(int argc,char** argv) {
 int main(int argc,char** argv) {
     try {
         Options o=parse(argc,argv);
-        auto exe=std::filesystem::canonical("/proc/self/exe");
+        auto exe=executablePath();
         Image image(exe.parent_path()/"assets/eye.pgm"); Model model{image};
         if(!o.render.empty()) {
             std::ofstream f(o.render,std::ios::binary);f<<"P5\n471 241\n255\n";

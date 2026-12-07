@@ -14,9 +14,11 @@
 | **Белый · `ashockedeye -w`** | **Серый · `ashockedeye -g`** |
 | [![Анимация на белом фоне](docs/demos/white.gif)](docs/demos/white.gif) | [![Анимация на сером фоне](docs/demos/gray.gif)](docs/demos/gray.gif) |
 
-## Установка
+## Установка на Arch Linux
 
-Нужны Linux, Git и компилятор C++17 (`c++` или `g++`). Для Debian/Ubuntu зависимости устанавливаются командой `sudo apt install git g++`.
+Для macOS есть [отдельная инструкция и релиз](macos/README.md).
+
+Нужны Linux, Git и компилятор C++17. На Arch Linux установи их командой `sudo pacman -S --needed git gcc`. На Debian/Ubuntu можно использовать `sudo apt install git g++`.
 
 ```sh
 git clone https://github.com/DaveAbroo/ashockedeye.git

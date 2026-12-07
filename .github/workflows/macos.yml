@@ -1,0 +1,38 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+    paths: ['eye.cpp', 'assets/**', 'install.sh', 'run.sh', 'macos/**', 'tests/**', '.github/workflows/macos.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify installation from the macOS archive
+        run: |
+          git archive --format=tar.gz --prefix=ashockedeye-macos/ HEAD \
+            eye.cpp assets/eye.pgm install.sh run.sh macos \
+            > "$RUNNER_TEMP/ashockedeye-macos.tar.gz"
+          tar -xzf "$RUNNER_TEMP/ashockedeye-macos.tar.gz" -C "$RUNNER_TEMP"
+          prefix="$RUNNER_TEMP/eye install"
+          PREFIX="$prefix" "$RUNNER_TEMP/ashockedeye-macos/macos/install.sh"
+          cd "$RUNNER_TEMP"
+          "$prefix/bin/ashockedeye" --snapshot --width 80 --height 25 > snapshot.txt
+          test "$(wc -l < snapshot.txt)" -eq 25
+      - name: Verify terminal behavior and motion
+        run: |
+          ./run.sh --snapshot > /dev/null
+          python3 tests/smoke.py
+          c++ -std=c++17 -O2 tests/motion.cpp -o tests/motion-test
+          ./tests/motion-test assets/eye.pgm

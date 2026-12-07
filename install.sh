@@ -7,7 +7,7 @@ case "$PREFIX" in
     *) printf '%s\n' 'PREFIX должен быть абсолютным путём.' >&2; exit 1 ;;
 esac
 DEST="$PREFIX/share/ashockedeye"
-BUILD=$(mktemp -d)
+BUILD=$(mktemp -d "${TMPDIR:-/tmp}/ashockedeye.XXXXXX")
 trap 'rm -rf "$BUILD"' EXIT HUP INT TERM
 "${CXX:-c++}" -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Wpedantic "$HERE/eye.cpp" -o "$BUILD/eye"
 mkdir -p "$DEST/assets" "$PREFIX/bin"
