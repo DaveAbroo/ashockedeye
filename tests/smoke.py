@@ -40,8 +40,6 @@ def wait_for(fd, expected, timeout=2):
 
 for termination in ("q", "signal"):
     master, slave = pty.openpty()
-    # Darwin normalizes a fresh pseudo-terminal's defaults on the first set.
-    termios.tcsetattr(slave, termios.TCSANOW, termios.tcgetattr(slave))
     saved = termios.tcgetattr(slave)
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
     process = subprocess.Popen([str(EXE), "--fps", "240", "--stats"], stdin=slave, stdout=slave, stderr=slave, env=TERM_ENV)
@@ -65,6 +63,10 @@ for termination in ("q", "signal"):
         assert process.wait(timeout=2) == 0
         assert b"\x1b[?25h" in tail and b"\x1b[?1049l" in tail
         restored = termios.tcgetattr(slave)
+        if sys.platform == "darwin":
+            # The kernel sets PENDIN when returning to canonical input mode.
+            saved[3] &= ~termios.PENDIN
+            restored[3] &= ~termios.PENDIN
         assert restored == saved, (termination, saved, restored)
     finally:
         if process.poll() is None:
