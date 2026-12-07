@@ -1,0 +1,9 @@
+/eye
+/eye.build
+/preview.fragment.html
+/tests/*.pgm
+/tests/*.png
+/tests/preview.html
+/tests/motion-test
+/tests/eye-before-motion-rework.cpp
+__pycache__/
