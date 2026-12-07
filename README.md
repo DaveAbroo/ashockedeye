@@ -16,7 +16,7 @@
 
 ## Установка на Arch Linux
 
-Для macOS есть [отдельная инструкция и релиз](macos/README.md).
+Для macOS есть отдельная инструкция и релиз. [Русский](macos/README.md) · [English](macos/README.en.md)
 
 Нужны Linux, Git и компилятор C++17. На Arch Linux установи их командой `sudo pacman -S --needed git gcc`. На Debian/Ubuntu можно использовать `sudo apt install git g++`.
 

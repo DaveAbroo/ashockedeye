@@ -1,5 +1,7 @@
 # ashockedeye для macOS
 
+[English](README.en.md)
+
 Полноэкранный ASCII-глаз для Terminal.app. Анимация, управление и четыре режима фона такие же, как в версии для Arch Linux. Установщик собирает программу для архитектуры твоего Mac, Intel или Apple Silicon.
 
 ## Установка
